@@ -12,8 +12,10 @@ until it is installed. An editable install means edits take effect immediately.
 
 GPU training needs a CUDA-enabled PyTorch build matching your driver. Install that from
 pytorch.org **first**, then `pip install -e .` for the rest; otherwise pip resolves a
-CPU-only torch. The dependency list lives in `pyproject.toml` alone; `requirements.txt`
-is just `-e .`, so `pip install -r requirements.txt` works too.
+CPU-only torch. Pick a PyTorch release below 2.16: MONAI cannot be imported under 2.16
+yet, so `pyproject.toml` caps it, and `pip install -e .` would replace a newer build. The
+dependency list lives in `pyproject.toml` alone; `requirements.txt` is just `-e .`, so
+`pip install -r requirements.txt` works too.
 
 ## Environment variables
 

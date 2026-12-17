@@ -190,7 +190,8 @@ python -m unittest discover -s tests             # the full suite, also data-fre
 Inputs and outputs are located through environment variables (`BM_FOLDS_CSV`,
 `BM_CLIN_CSV`, `BM_DATA_ROOT`, `BM_WORK_ROOT`, `BM_CACHE_ROOT`), described with the
 expected table schema in [docs/configuration.md](docs/configuration.md). Training needs a
-CUDA GPU: install a CUDA build of PyTorch from pytorch.org before `pip install -e .`.
+CUDA GPU: install a CUDA build of PyTorch from pytorch.org before `pip install -e .`
+(a release below 2.16, which MONAI does not support yet).
 
 ```bash
 # 1. who is in the study

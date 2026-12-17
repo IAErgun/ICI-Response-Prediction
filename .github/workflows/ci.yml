@@ -59,10 +59,12 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # torch is capped as in pyproject.toml: MONAI cannot be imported under 2.16 yet.
+      # Without the cap here, the next step would replace this build with one from PyPI.
       - name: Install (all dependencies, CPU-only PyTorch)
         run: |
           python -m pip install --upgrade pip
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
           pip install -e .
 
       - name: Tests (nothing skipped)
