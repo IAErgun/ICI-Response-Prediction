@@ -384,6 +384,25 @@ class TestMakeFolds(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertNotEqual(a, c)
 
+    def test_a_seed_gives_the_same_folds_on_every_scikit_learn_version(self):
+        # scikit-learn's own shuffle unbalanced the folds before 1.8 and gives different
+        # folds after it, so make_folds shuffles the patient order itself. CI runs this
+        # on an old and a new scikit-learn, and both have to produce the assignment
+        # written here. Twelve patients with two lesions each, four patients per label:
+        # every patient ties, so the order they are dealt in is entirely the seed's.
+        levels = ["Progression", "Stable", "Response"]
+        df = pd.DataFrame({"Patient_Number": [i // 2 for i in range(24)],
+                           cfg.LABEL_MET: [levels[(i // 2) % 3] for i in range(24)]})
+        out = make_folds.assign_folds(df, num_folds=4, test_fraction=0, seed=1)
+        cols = [f"Fold_{k}" for k in range(4)]
+        val_fold = out[cols].to_numpy().argmax(axis=1)[::2].tolist()   # one per patient
+        self.assertEqual(val_fold, [2, 3, 1, 3, 0, 2, 1, 2, 0, 0, 1, 3])
+        # and that is the balanced answer: each fold validates one patient of each label
+        for k in range(4):
+            with self.subTest(fold=k):
+                self.assertEqual(sorted(p % 3 for p, f in enumerate(val_fold) if f == k),
+                                 [0, 1, 2])
+
     def test_does_not_mutate_the_input(self):
         df = self.table()
         make_folds.assign_folds(df, num_folds=5)

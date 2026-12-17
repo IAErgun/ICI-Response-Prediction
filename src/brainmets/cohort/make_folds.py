@@ -17,6 +17,7 @@ metric meaningless.
 
 Both are handled by scikit-learn's `StratifiedGroupKFold`. What this module adds is the
 encoding the pipeline expects, a held-out test split carved out before cross-validation,
+a seeded shuffle that gives the same folds on every scikit-learn version (see `_splits`),
 and assertions that the leakage properties actually hold in the result.
 
 The encoding, which is what the trainer and `cohort.data.in_cv_mask` read:
@@ -86,11 +87,33 @@ def check_labels(df, label_col, drop_unlabelled=False):
     return df[~bad]
 
 
+def _splits(y, groups, n_splits, seed):
+    """Stratified, grouped (train, validation) index pairs, shuffled by `seed`.
+
+    The patient order is shuffled here and scikit-learn is called with ``shuffle=False``,
+    instead of being handed the seed. Before scikit-learn 1.8,
+    ``StratifiedGroupKFold(shuffle=True)`` shuffled the per-patient label counts but not
+    the patients they belonged to, so it balanced the folds on the wrong counts and
+    returned uneven, poorly stratified ones (patients still stayed whole). 1.8 fixed
+    that, but it needs Python 3.11, and a seed gives different folds on either side of
+    the fix. The unshuffled path is deterministic and the same in both, so shuffling
+    here gives balanced folds, and the same folds for a seed, on every version.
+
+    The seed only breaks ties: scikit-learn deals patients into folds in order of how
+    uneven their label counts are, and the shuffle sets the order among patients that
+    tie. ``RandomState`` is used because its stream is frozen across NumPy releases,
+    which ``default_rng`` does not promise.
+    """
+    patients, row_patient = np.unique(groups, return_inverse=True)
+    order = np.random.RandomState(seed).permutation(len(patients))
+    splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=False)
+    return splitter.split(np.zeros(len(y)), y, order[row_patient])
+
+
 def _single_stratified_group_split(y, groups, fraction, seed):
     """Indices of one stratified, grouped holdout of about `fraction` of the rows."""
     n_splits = max(2, int(round(1 / fraction)))
-    splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-    _, held = next(iter(splitter.split(np.zeros(len(y)), y, groups)))
+    _, held = next(iter(_splits(y, groups, n_splits, seed)))
     return held
 
 
@@ -141,9 +164,7 @@ def assign_folds(df, num_folds=None, test_fraction=0.15, group_col=None,
     fold_cols = [f"Fold_{k}" for k in range(num_folds)]
     assignment = np.full((len(df), num_folds), HELD_OUT, dtype=int)
     assignment[dev, :] = TRAIN
-    splitter = StratifiedGroupKFold(n_splits=num_folds, shuffle=True, random_state=seed)
-    for k, (_, val_local) in enumerate(
-            splitter.split(np.zeros(len(dev)), y[dev], groups[dev])):
+    for k, (_, val_local) in enumerate(_splits(y[dev], groups[dev], num_folds, seed)):
         assignment[dev[val_local], k] = VAL
 
     for k, col in enumerate(fold_cols):
