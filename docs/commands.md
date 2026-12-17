@@ -68,8 +68,10 @@ Both come from scikit-learn's `StratifiedGroupKFold`. The held-out test patients
 carved out first, then the rest are split, and the no-leakage properties are **asserted**
 on the result. The patient order is shuffled by the package itself from `--seed`, so a
 seed gives the same folds on every scikit-learn version (scikit-learn's own shuffle
-unbalanced the folds before 1.8, and changed them in it). The command prints per-fold
-sizes and class balance:
+unbalanced the folds before 1.8, and changed them in it). A seed therefore gives
+different folds than it did in the first published version of this repository; the
+README lists this under its differences. The command prints per-fold sizes and class
+balance:
 
 ```
  fold   train    val  val patients   validation class balance

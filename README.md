@@ -263,6 +263,14 @@ ruff check src tests && python -m unittest discover -s tests
   scikit-learn returns confident-looking values for metrics that are actually undefined
   (AUPRC 1.0 or 0.0, specificity 0.0, kappa 0.0). `compute_test_metrics_subgroups`
   reports those as `n/a` instead. No subgroup in the paper's data was affected.
+- **A `make-folds` seed gives different folds than in the first published version.** Up
+  to commit `3dfa4b3` (November 2026) the shuffle was left to scikit-learn, whose shuffle
+  unbalanced the folds before scikit-learn 1.8. The package now shuffles the patient
+  order itself, so a `--seed` gives the same folds on every scikit-learn version, but not
+  the folds that seed gave before. Folds made with the earlier version do not leak
+  (patients were always kept whole), but under scikit-learn older than 1.8 they can be
+  uneven: check the fold sizes the command printed, or regenerate. The paper's folds came
+  with the dataset and were not produced by this command.
 - **Anything that loads images needs a CUDA GPU.** The training loop and the transform
   pipeline place tensors on `cuda` directly, as the runs that produced the results did,
   so training and the two prediction exporters cannot run on CPU. The cohort reports, the
